@@ -1,0 +1,1550 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Peta Lokasi Indonesia - Navigasi & Pencarian</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <!-- Leaflet Routing Machine CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css" />
+    
+    <!-- Font Awesome untuk ikon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary-color: #4285F4;
+            --secondary-color: #34A853;
+            --accent-color: #EA4335;
+            --warning-color: #FBBC05;
+            --dark-color: #202124;
+            --light-color: #F8F9FA;
+            --border-color: #DADCE0;
+            --shadow: 0 1px 6px rgba(32,33,36,.28);
+            --shadow-hover: 0 1px 8px rgba(32,33,36,.36);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Roboto', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+        
+        /* Header */
+        header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 64px;
+            background-color: #FADADD(255, 131, 131);
+            box-shadow: var(--shadow);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            padding: 0 16px;
+        }
+        
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        
+        .menu-btn {
+            background: none;
+            border: none;
+            font-size: 20px;
+            color: var(--dark-color);
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .menu-btn:hover {
+            background-color: var(--light-color);
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 500;
+            font-size: 22px;
+            color: var(--dark-color);
+        }
+        
+        .logo i {
+            color: var(--primary-color);
+        }
+        
+        .search-container {
+            flex: 1;
+            max-width: 720px;
+            margin: 0 auto;
+            position: relative;
+        }
+        
+        .search-box-wrapper {
+            display: flex;
+            align-items: center;
+            background-color: var(--light-color);
+            border-radius: 8px;
+            padding: 0 16px;
+            box-shadow: 0 1px 2px 0 rgba(60,64,67,0.3), 0 1px 3px 1px rgba(60,64,67,0.15);
+            transition: box-shadow 0.2s;
+        }
+        
+        .search-box-wrapper:focus-within {
+            box-shadow: 0 1px 6px rgba(32,33,36,.28);
+            background-color: white;
+        }
+        
+        .search-icon {
+            color: #5F6368;
+            margin-right: 12px;
+        }
+        
+        .search-box {
+            flex: 1;
+            border: none;
+            background: none;
+            padding: 12px 0;
+            font-size: 16px;
+            outline: none;
+        }
+        
+        .search-clear {
+            background: none;
+            border: none;
+            color: #5F6368;
+            cursor: pointer;
+            padding: 8px;
+            margin-right: 4px;
+            border-radius: 50%;
+            display: none;
+        }
+        
+        .search-clear:hover {
+            background-color: rgba(60,64,67,0.08);
+        }
+        
+        .search-divider {
+            width: 1px;
+            height: 24px;
+            background-color: var(--border-color);
+            margin: 0 8px;
+        }
+        
+        .search-action {
+            background: none;
+            border: none;
+            color: var(--primary-color);
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 4px;
+            font-weight: 500;
+        }
+        
+        .search-action:hover {
+            background-color: rgba(26,115,232,0.08);
+        }
+        
+        .search-results {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background-color: white;
+            border-radius: 0 0 8px 8px;
+            box-shadow: var(--shadow-hover);
+            max-height: 400px;
+            overflow-y: auto;
+            z-index: 1001;
+            display: none;
+            margin-top: -8px;
+        }
+        
+        .search-result-item {
+            padding: 12px 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: background-color 0.2s;
+        }
+        
+        .search-result-item:hover {
+            background-color: var(--light-color);
+        }
+        
+        .search-result-icon {
+            color: #5F6368;
+            width: 24px;
+            text-align: center;
+        }
+        
+        .search-result-content {
+            flex: 1;
+        }
+        
+        .search-result-name {
+            font-weight: 500;
+            margin-bottom: 2px;
+        }
+        
+        .search-result-details {
+            font-size: 14px;
+            color: #5F6368;
+        }
+        
+        /* Sidebar */
+        .sidebar {
+            position: fixed;
+            top: 64px;
+            left: 0;
+            bottom: 0;
+            width: 360px;
+            background-color: white;
+            box-shadow: var(--shadow);
+            z-index: 999;
+            transform: translateX(-100%);
+            transition: transform 0.3s ease;
+            overflow-y: auto;
+        }
+        
+        .sidebar.open {
+            transform: translateX(0);
+        }
+        
+        .sidebar-header {
+            padding: 16px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .sidebar-tabs {
+            display: flex;
+            gap: 16px;
+        }
+        
+        .sidebar-tab {
+            background: none;
+            border: none;
+            padding: 8px 0;
+            font-size: 14px;
+            font-weight: 500;
+            color: #5F6368;
+            cursor: pointer;
+            position: relative;
+        }
+        
+        .sidebar-tab.active {
+            color: var(--primary-color);
+        }
+        
+        .sidebar-tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -16px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background-color: var(--primary-color);
+        }
+        
+        .sidebar-content {
+            padding: 16px;
+        }
+        
+        .directions-form {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        
+        .directions-input-group {
+            display: flex;
+            align-items: center;
+            background-color: var(--light-color);
+            border-radius: 8px;
+            padding: 12px 16px;
+        }
+        
+        .directions-input {
+            flex: 1;
+            border: none;
+            background: none;
+            outline: none;
+            font-size: 16px;
+        }
+        
+        .directions-icon {
+            color: var(--primary-color);
+            margin-right: 12px;
+        }
+        
+        .directions-swap {
+            background: none;
+            border: none;
+            color: #5F6368;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 50%;
+            margin: -8px 0;
+            align-self: center;
+        }
+        
+        .directions-swap:hover {
+            background-color: rgba(60,64,67,0.08);
+        }
+        
+        .directions-options {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        
+        .directions-option {
+            background: none;
+            border: none;
+            color: #5F6368;
+            cursor: pointer;
+            padding: 8px 12px;
+            border-radius: 16px;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .directions-option:hover {
+            background-color: rgba(60,64,67,0.08);
+        }
+        
+        .directions-option.active {
+            background-color: #E8F0FE;
+            color: var(--primary-color);
+        }
+        
+        .directions-submit {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 24px;
+            padding: 10px 24px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            margin-top: 8px;
+            transition: background-color 0.2s;
+        }
+        
+        .directions-submit:hover {
+            background-color: #3367D6;
+        }
+        
+        .saved-places {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .saved-place {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        
+        .saved-place:hover {
+            background-color: var(--light-color);
+        }
+        
+        .saved-place-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+        
+        .saved-place.home .saved-place-icon {
+            background-color: #E8F0FE;
+            color: var(--primary-color);
+        }
+        
+        .saved-place.work .saved-place-icon {
+            background-color: #FEF7E0;
+            color: var(--warning-color);
+        }
+        
+        .saved-place-content {
+            flex: 1;
+        }
+        
+        .saved-place-name {
+            font-weight: 500;
+            margin-bottom: 2px;
+        }
+        
+        .saved-place-address {
+            font-size: 14px;
+            color: #5F6368;
+        }
+        
+        /* Map Container */
+        .map-container {
+            position: fixed;
+            top: 64px;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 1;
+        }
+        
+        .map-container.sidebar-open {
+            left: 360px;
+        }
+        
+        #map {
+            height: 100%;
+            width: 100%;
+        }
+        
+        /* Map Controls */
+        .map-controls {
+            position: absolute;
+            bottom: 30px;
+            right: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 1000;
+        }
+        
+        .map-control-btn {
+            background-color: white;
+            border: none;
+            border-radius: 8px;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: var(--shadow);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .map-control-btn:hover {
+            box-shadow: var(--shadow-hover);
+        }
+        
+        .map-control-btn i {
+            font-size: 18px;
+            color: var(--dark-color);
+        }
+        
+        .location-btn {
+            background-color: white;
+        }
+        
+        .location-btn i {
+            color: var(--primary-color);
+        }
+        
+        /* Map Type Selector */
+        .map-type-selector {
+            position: absolute;
+            top: 90px;
+            right: 30px;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            z-index: 1000;
+            display: none;
+        }
+        
+        .map-type-selector.open {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .map-type-option {
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        
+        .map-type-option:hover {
+            background-color: var(--light-color);
+        }
+        
+        .map-type-option.active {
+            background-color: #E8F0FE;
+            color: var(--primary-color);
+        }
+        
+        .map-type-option i {
+            font-size: 18px;
+        }
+        
+        .map-type-option-content {
+            flex: 1;
+        }
+        
+        .map-type-name {
+            font-weight: 500;
+            margin-bottom: 2px;
+        }
+        
+        .map-type-desc {
+            font-size: 12px;
+            color: #5F6368;
+        }
+        
+        /* Info Window */
+        .info-window {
+            position: absolute;
+            bottom: 30px;
+            left: 30px;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: var(--shadow);
+            max-width: 350px;
+            z-index: 1000;
+            display: none;
+        }
+        
+        .info-window.open {
+            display: block;
+        }
+        
+        .info-window-header {
+            padding: 16px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .info-window-title {
+            font-weight: 500;
+            margin-bottom: 4px;
+        }
+        
+        .info-window-address {
+            font-size: 14px;
+            color: #5F6368;
+        }
+        
+        .info-window-content {
+            padding: 16px;
+        }
+        
+        .info-window-actions {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .info-window-action {
+            flex: 1;
+            background: none;
+            border: none;
+            padding: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            transition: background-color 0.2s;
+        }
+        
+        .info-window-action:hover {
+            background-color: var(--light-color);
+        }
+        
+        .info-window-action i {
+            font-size: 20px;
+            color: var(--primary-color);
+        }
+        
+        .info-window-action span {
+            font-size: 12px;
+            color: var(--dark-color);
+        }
+        
+        /* Toast Notification */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: var(--dark-color);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 4px;
+            box-shadow: var(--shadow);
+            z-index: 2000;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        .toast.show {
+            opacity: 1;
+        }
+        
+        .toast.error {
+            background-color: var(--accent-color);
+        }
+        
+        .toast.success {
+            background-color: var(--secondary-color);
+        }
+        
+        /* Loading Indicator */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(255, 255, 255, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 3000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s, visibility 0.3s;
+        }
+        
+        .loading-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .loading-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+        }
+        
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            border-radius: 50%;
+            border-top: 4px solid var(--primary-color);
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .loading-text {
+            font-size: 16px;
+            color: var(--dark-color);
+        }
+        
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 100%;
+            }
+            
+            .map-container.sidebar-open {
+                left: 0;
+            }
+            
+            .map-controls {
+                bottom: 20px;
+                right: 20px;
+            }
+            
+            .map-type-selector {
+                right: 20px;
+            }
+            
+            .info-window {
+                left: 20px;
+                right: 20px;
+                max-width: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-left">
+            <button class="menu-btn" id="menuBtn">
+                <i class="fas fa-bars"></i>
+            </button>
+            <div class="logo">
+                <i class="fas fa-map-marked-alt"></i>
+                <span>Maps</span>
+            </div>
+        </div>
+        <div class="search-container">
+            <div class="search-box-wrapper">
+                <i class="fas fa-search search-icon"></i>
+                <input type="text" class="search-box" id="searchInput" placeholder="Cari tempat atau alamat">
+                <button class="search-clear" id="searchClear">
+                    <i class="fas fa-times"></i>
+                </button>
+                <div class="search-divider"></div>
+                <button class="search-action" id="searchAction">
+                    <i class="fas fa-search"></i>
+                </button>
+            </div>
+            <div class="search-results" id="searchResults"></div>
+        </div>
+    </header>
+    
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-tabs">
+                <button class="sidebar-tab active" data-tab="directions">
+                    <i class="fas fa-directions"></i> Rute
+                </button>
+                <button class="sidebar-tab" data-tab="saved">
+                    <i class="fas fa-bookmark"></i> Tersimpan
+                </button>
+                <button class="sidebar-tab" data-tab="contribute">
+                    <i class="fas fa-edit"></i> Kontribusi
+                </button>
+            </div>
+        </div>
+        <div class="sidebar-content">
+            <div class="sidebar-panel" id="directionsPanel">
+                <div class="directions-form">
+                    <div class="directions-input-group">
+                        <i class="fas fa-circle directions-icon" style="color: var(--accent-color); font-size: 10px;"></i>
+                        <input type="text" class="directions-input" id="fromInput" placeholder="Titik awal">
+                    </div>
+                    <button class="directions-swap" id="directionsSwap">
+                        <i class="fas fa-exchange-alt"></i>
+                    </button>
+                    <div class="directions-input-group">
+                        <i class="fas fa-map-marker-alt directions-icon" style="color: var(--secondary-color);"></i>
+                        <input type="text" class="directions-input" id="toInput" placeholder="Tujuan">
+                    </div>
+                    <div class="directions-options">
+                        <button class="directions-option active" data-transport="car">
+                            <i class="fas fa-car"></i> Mobil
+                        </button>
+                        <button class="directions-option" data-transport="transit">
+                            <i class="fas fa-bus"></i> Transportasi
+                        </button>
+                        <button class="directions-option" data-transport="walk">
+                            <i class="fas fa-walking"></i> Jalan Kaki
+                        </button>
+                        <button class="directions-option" data-transport="bike">
+                            <i class="fas fa-bicycle"></i> Sepeda
+                        </button>
+                    </div>
+                    <button class="directions-submit" id="directionsSubmit">
+                        Cari Rute
+                    </button>
+                </div>
+            </div>
+            <div class="sidebar-panel" id="savedPanel" style="display: none;">
+                <div class="saved-places">
+                    <div class="saved-place home">
+                        <div class="saved-place-icon">
+                            <i class="fas fa-home"></i>
+                        </div>
+                        <div class="saved-place-content">
+                            <div class="saved-place-name">Rumah</div>
+                            <div class="saved-place-address">Tambahkan alamat rumah</div>
+                        </div>
+                    </div>
+                    <div class="saved-place work">
+                        <div class="saved-place-icon">
+                            <i class="fas fa-briefcase"></i>
+                        </div>
+                        <div class="saved-place-content">
+                            <div class="saved-place-name">Kantor</div>
+                            <div class="saved-place-address">Tambahkan alamat kantor</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="sidebar-panel" id="contributePanel" style="display: none;">
+                <p>Fitur kontribusi akan segera hadir. Anda dapat membantu meningkatkan peta dengan menambahkan informasi tempat-tempat baru.</p>
+            </div>
+        </div>
+    </aside>
+    
+    <main class="map-container" id="mapContainer">
+        <div id="map"></div>
+        
+        <div class="map-controls">
+            <button class="map-control-btn" id="mapTypeBtn" title="Jenis Peta">
+                <i class="fas fa-layer-group"></i>
+            </button>
+            <button class="map-control-btn location-btn" id="currentLocationBtn" title="Lokasi Saya">
+                <i class="fas fa-crosshairs"></i>
+            </button>
+            <button class="map-control-btn" id="zoomInBtn" title="Perbesar">
+                <i class="fas fa-plus"></i>
+            </button>
+            <button class="map-control-btn" id="zoomOutBtn" title="Perkecil">
+                <i class="fas fa-minus"></i>
+            </button>
+            <button class="map-control-btn" id="fullscreenBtn" title="Layar Penuh">
+                <i class="fas fa-expand"></i>
+            </button>
+        </div>
+        
+        <div class="map-type-selector" id="mapTypeSelector">
+            <div class="map-type-option active" data-type="default">
+                <i class="fas fa-map"></i>
+                <div class="map-type-option-content">
+                    <div class="map-type-name">Default</div>
+                    <div class="map-type-desc">Tampilan peta standar</div>
+                </div>
+            </div>
+            <div class="map-type-option" data-type="satellite">
+                <i class="fas fa-satellite"></i>
+                <div class="map-type-option-content">
+                    <div class="map-type-name">Satelit</div>
+                    <div class="map-type-desc">Tampilan citra satelit</div>
+                </div>
+            </div>
+            <div class="map-type-option" data-type="terrain">
+                <i class="fas fa-mountain"></i>
+                <div class="map-type-option-content">
+                    <div class="map-type-name">Medan</div>
+                    <div class="map-type-desc">Tampilan dengan data medan</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="info-window" id="infoWindow">
+            <div class="info-window-header">
+                <div class="info-window-title" id="infoWindowTitle">Nama Tempat</div>
+                <div class="info-window-address" id="infoWindowAddress">Alamat Lengkap</div>
+            </div>
+            <div class="info-window-content">
+                <div class="info-window-actions">
+                    <button class="info-window-action" id="directionsAction">
+                        <i class="fas fa-directions"></i>
+                        <span>Rute</span>
+                    </button>
+                    <button class="info-window-action" id="saveAction">
+                        <i class="fas fa-bookmark"></i>
+                        <span>Simpan</span>
+                    </button>
+                    <button class="info-window-action" id="shareAction">
+                        <i class="fas fa-share-alt"></i>
+                        <span>Bagikan</span>
+                    </button>
+                    <button class="info-window-action" id="nearbyAction">
+                        <i class="fas fa-search-plus"></i>
+                        <span>Dekat Sini</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+    
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-content">
+            <div class="spinner"></div>
+            <div class="loading-text">Memuat peta...</div>
+        </div>
+    </div>
+    
+    <div class="toast" id="toast"></div>
+    
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <!-- Leaflet Routing Machine JS -->
+    <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
+    
+    <script>
+        // Inisialisasi variabel global
+        let map;
+        let currentLocationMarker;
+        let searchMarkers = [];
+        let currentLocation = null;
+        let routingControl = null;
+        let selectedPlace = null;
+        let mapTypeLayer = null;
+        
+        // Koordinat default (Jakarta)
+        const defaultLat = -6.2088;
+        const defaultLng = 106.8456;
+        
+        // Inisialisasi peta saat halaman dimuat
+        document.addEventListener('DOMContentLoaded', function() {
+            initMap();
+            setupEventListeners();
+        });
+        
+        function initMap() {
+            // Tampilkan indikator loading
+            document.getElementById('loadingOverlay').classList.add('active');
+            
+            // Buat peta
+            map = L.map('map').setView([defaultLat, defaultLng], 12);
+            
+            // Tambahkan tile layer (peta dasar)
+            mapTypeLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+                maxZoom: 19
+            }).addTo(map);
+            
+            // Sembunyikan indikator loading
+            setTimeout(() => {
+                document.getElementById('loadingOverlay').classList.remove('active');
+            }, 1000);
+            
+            // Coba dapatkan lokasi pengguna
+            tryGetCurrentLocation();
+        }
+        
+        function setupEventListeners() {
+            // Menu toggle
+            document.getElementById('menuBtn').addEventListener('click', function() {
+                document.getElementById('sidebar').classList.toggle('open');
+                document.getElementById('mapContainer').classList.toggle('sidebar-open');
+            });
+            
+            // Sidebar tabs
+            document.querySelectorAll('.sidebar-tab').forEach(tab => {
+                tab.addEventListener('click', function() {
+                    // Remove active class from all tabs
+                    document.querySelectorAll('.sidebar-tab').forEach(t => t.classList.remove('active'));
+                    
+                    // Add active class to clicked tab
+                    this.classList.add('active');
+                    
+                    // Hide all panels
+                    document.querySelectorAll('.sidebar-panel').forEach(panel => {
+                        panel.style.display = 'none';
+                    });
+                    
+                    // Show selected panel
+                    const tabName = this.getAttribute('data-tab');
+                    document.getElementById(tabName + 'Panel').style.display = 'block';
+                });
+            });
+            
+            // Search functionality
+            const searchInput = document.getElementById('searchInput');
+            const searchClear = document.getElementById('searchClear');
+            const searchAction = document.getElementById('searchAction');
+            
+            searchInput.addEventListener('input', function() {
+                if (this.value.length > 0) {
+                    searchClear.style.display = 'block';
+                    if (this.value.length > 2) {
+                        performSearch(this.value);
+                    } else {
+                        document.getElementById('searchResults').style.display = 'none';
+                    }
+                } else {
+                    searchClear.style.display = 'none';
+                    document.getElementById('searchResults').style.display = 'none';
+                }
+            });
+            
+            searchClear.addEventListener('click', function() {
+                searchInput.value = '';
+                searchClear.style.display = 'none';
+                document.getElementById('searchResults').style.display = 'none';
+            });
+            
+            searchAction.addEventListener('click', function() {
+                if (searchInput.value.length > 2) {
+                    performSearch(searchInput.value);
+                }
+            });
+            
+            searchInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter' && this.value.length > 2) {
+                    performSearch(this.value);
+                }
+            });
+            
+            // Klik di luar hasil pencarian untuk menutup
+            document.addEventListener('click', function(e) {
+                if (!e.target.closest('.search-container')) {
+                    document.getElementById('searchResults').style.display = 'none';
+                }
+            });
+            
+            // Map controls
+            document.getElementById('mapTypeBtn').addEventListener('click', function() {
+                document.getElementById('mapTypeSelector').classList.toggle('open');
+            });
+            
+            document.getElementById('currentLocationBtn').addEventListener('click', getCurrentLocation);
+            
+            document.getElementById('zoomInBtn').addEventListener('click', function() {
+                map.zoomIn();
+            });
+            
+            document.getElementById('zoomOutBtn').addEventListener('click', function() {
+                map.zoomOut();
+            });
+            
+            document.getElementById('fullscreenBtn').addEventListener('click', toggleFullscreen);
+            
+            // Map type selector
+            document.querySelectorAll('.map-type-option').forEach(option => {
+                option.addEventListener('click', function() {
+                    // Remove active class from all options
+                    document.querySelectorAll('.map-type-option').forEach(opt => {
+                        opt.classList.remove('active');
+                    });
+                    
+                    // Add active class to clicked option
+                    this.classList.add('active');
+                    
+                    // Change map type
+                    const mapType = this.getAttribute('data-type');
+                    changeMapType(mapType);
+                    
+                    // Close selector
+                    document.getElementById('mapTypeSelector').classList.remove('open');
+                });
+            });
+            
+            // Directions form
+            document.getElementById('directionsSwap').addEventListener('click', function() {
+                const fromInput = document.getElementById('fromInput');
+                const toInput = document.getElementById('toInput');
+                
+                const temp = fromInput.value;
+                fromInput.value = toInput.value;
+                toInput.value = temp;
+            });
+            
+            document.getElementById('directionsSubmit').addEventListener('click', function() {
+                const from = document.getElementById('fromInput').value;
+                const to = document.getElementById('toInput').value;
+                
+                if (from && to) {
+                    calculateRoute(from, to);
+                } else {
+                    showToast('Mohon isi titik awal dan tujuan', 'error');
+                }
+            });
+            
+            // Transport options
+            document.querySelectorAll('.directions-option').forEach(option => {
+                option.addEventListener('click', function() {
+                    // Remove active class from all options
+                    document.querySelectorAll('.directions-option').forEach(opt => {
+                        opt.classList.remove('active');
+                    });
+                    
+                    // Add active class to clicked option
+                    this.classList.add('active');
+                    
+                    // If route is already calculated, recalculate with new transport mode
+                    if (routingControl) {
+                        const from = document.getElementById('fromInput').value;
+                        const to = document.getElementById('toInput').value;
+                        
+                        if (from && to) {
+                            calculateRoute(from, to);
+                        }
+                    }
+                });
+            });
+            
+            // Info window actions
+            document.getElementById('directionsAction').addEventListener('click', function() {
+                if (selectedPlace) {
+                    // Open sidebar if closed
+                    if (!document.getElementById('sidebar').classList.contains('open')) {
+                        document.getElementById('sidebar').classList.add('open');
+                        document.getElementById('mapContainer').classList.add('sidebar-open');
+                    }
+                    
+                    // Switch to directions tab
+                    document.querySelector('[data-tab="directions"]').click();
+                    
+                    // Set destination
+                    document.getElementById('toInput').value = selectedPlace.name;
+                    
+                    // If current location is available, set as starting point
+                    if (currentLocation) {
+                        document.getElementById('fromInput').value = 'Lokasi Saat Ini';
+                    }
+                }
+            });
+            
+            document.getElementById('saveAction').addEventListener('click', function() {
+                if (selectedPlace) {
+                    showToast('Tempat berhasil disimpan', 'success');
+                }
+            });
+            
+            document.getElementById('shareAction').addEventListener('click', function() {
+                if (selectedPlace) {
+                    // Create shareable link
+                    const shareUrl = `${window.location.origin}${window.location.pathname}?lat=${selectedPlace.lat}&lng=${selectedPlace.lng}`;
+                    
+                    // Copy to clipboard
+                    navigator.clipboard.writeText(shareUrl).then(() => {
+                        showToast('Link berhasil disalin', 'success');
+                    }).catch(() => {
+                        showToast('Gagal menyalin link', 'error');
+                    });
+                }
+            });
+            
+            document.getElementById('nearbyAction').addEventListener('click', function() {
+                if (selectedPlace) {
+                    showToast('Mencari tempat terdekat...', 'info');
+                    // In a real app, this would search for nearby places
+                }
+            });
+            
+            // Close info window when clicking outside
+            document.addEventListener('click', function(e) {
+                if (!e.target.closest('.info-window') && !e.target.closest('.leaflet-marker-icon')) {
+                    document.getElementById('infoWindow').classList.remove('open');
+                }
+            });
+            
+            // Check for URL parameters
+            const urlParams = new URLSearchParams(window.location.search);
+            const lat = urlParams.get('lat');
+            const lng = urlParams.get('lng');
+            
+            if (lat && lng) {
+                const latitude = parseFloat(lat);
+                const longitude = parseFloat(lng);
+                
+                // Add marker and pan to location
+                const marker = L.marker([latitude, longitude]).addTo(map);
+                map.setView([latitude, longitude], 15);
+                
+                // Get location name
+                reverseGeocode(latitude, longitude, function(name, address) {
+                    marker.bindPopup(`<b>${name}</b><br>${address}`).openPopup();
+                    
+                    selectedPlace = {
+                        name: name,
+                        address: address,
+                        lat: latitude,
+                        lng: longitude
+                    };
+                    
+                    showInfoWindow(name, address, latitude, longitude);
+                });
+            }
+        }
+        
+        function performSearch(query) {
+            // Tampilkan indikator loading
+            document.getElementById('loadingOverlay').classList.add('active');
+            document.querySelector('.loading-text').textContent = 'Mencari lokasi...';
+            
+            // Gunakan Nominatim API untuk pencarian geocoding
+            fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=5&countrycodes=id`)
+                .then(response => response.json())
+                .then(data => {
+                    // Sembunyikan indikator loading
+                    document.getElementById('loadingOverlay').classList.remove('active');
+                    
+                    if (data && data.length > 0) {
+                        displaySearchResults(data);
+                    } else {
+                        showToast('Tidak ada hasil yang ditemukan', 'error');
+                        document.getElementById('searchResults').style.display = 'none';
+                    }
+                })
+                .catch(error => {
+                    // Sembunyikan indikator loading
+                    document.getElementById('loadingOverlay').classList.remove('active');
+                    console.error('Error during search:', error);
+                    showToast('Terjadi kesalahan saat mencari lokasi', 'error');
+                });
+        }
+        
+        function displaySearchResults(results) {
+            const searchResultsContainer = document.getElementById('searchResults');
+            searchResultsContainer.innerHTML = '';
+            
+            results.forEach(result => {
+                const resultItem = document.createElement('div');
+                resultItem.className = 'search-result-item';
+                
+                const name = result.display_name.split(',')[0];
+                const details = result.display_name.split(',').slice(1).join(',');
+                
+                // Determine icon based on result type
+                let icon = 'fa-map-marker-alt';
+                if (result.class === 'amenity') {
+                    icon = 'fa-store';
+                } else if (result.class === 'tourism') {
+                    icon = 'fa-camera';
+                } else if (result.class === 'highway') {
+                    icon = 'fa-road';
+                }
+                
+                resultItem.innerHTML = `
+                    <div class="search-result-icon">
+                        <i class="fas ${icon}"></i>
+                    </div>
+                    <div class="search-result-content">
+                        <div class="search-result-name">${name}</div>
+                        <div class="search-result-details">${details}</div>
+                    </div>
+                `;
+                
+                resultItem.addEventListener('click', function() {
+                    const lat = parseFloat(result.lat);
+                    const lng = parseFloat(result.lon);
+                    
+                    // Hapus marker pencarian sebelumnya
+                    clearSearchMarkers();
+                    
+                    // Tambahkan marker baru
+                    const marker = L.marker([lat, lng]).addTo(map);
+                    marker.bindPopup(`<b>${name}</b><br>${details}`).openPopup();
+                    searchMarkers.push(marker);
+                    
+                    // Pindahkan peta ke lokasi
+                    map.setView([lat, lng], 15);
+                    
+                    // Tampilkan informasi lokasi
+                    showInfoWindow(name, details, lat, lng);
+                    
+                    // Set selected place
+                    selectedPlace = {
+                        name: name,
+                        address: details,
+                        lat: lat,
+                        lng: lng
+                    };
+                    
+                    // Tutup hasil pencarian
+                    searchResultsContainer.style.display = 'none';
+                    
+                    // Clear search input
+                    document.getElementById('searchInput').value = '';
+                    document.getElementById('searchClear').style.display = 'none';
+                });
+                
+                searchResultsContainer.appendChild(resultItem);
+            });
+            
+            searchResultsContainer.style.display = 'block';
+        }
+        
+        function clearSearchMarkers() {
+            searchMarkers.forEach(marker => {
+                map.removeLayer(marker);
+            });
+            searchMarkers = [];
+        }
+        
+        function getCurrentLocation() {
+            if (!navigator.geolocation) {
+                showToast('Browser Anda tidak mendukung geolokasi', 'error');
+                return;
+            }
+            
+            // Tampilkan indikator loading
+            document.getElementById('loadingOverlay').classList.add('active');
+            document.querySelector('.loading-text').textContent = 'Mendapatkan lokasi Anda...';
+            
+            navigator.geolocation.getCurrentPosition(
+                position => {
+                    // Sembunyikan indikator loading
+                    document.getElementById('loadingOverlay').classList.remove('active');
+                    
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+                    
+                    currentLocation = { lat, lng };
+                    
+                    // Hapus marker lokasi sebelumnya
+                    if (currentLocationMarker) {
+                        map.removeLayer(currentLocationMarker);
+                    }
+                    
+                    // Tambahkan marker lokasi saat ini
+                    currentLocationMarker = L.marker([lat, lng], {
+                        icon: L.divIcon({
+                            className: 'current-location-marker',
+                            html: '<div style="background-color: #4285F4; width: 20px; height: 20px; border-radius: 50%; border: 3px solid white; box-shadow: 0 0 10px rgba(0,0,0,0.3);"></div>',
+                            iconSize: [20, 20],
+                            iconAnchor: [10, 10]
+                        })
+                    }).addTo(map);
+                    
+                    currentLocationMarker.bindPopup('Lokasi Anda Saat Ini').openPopup();
+                    
+                    // Pindahkan peta ke lokasi pengguna
+                    map.setView([lat, lng], 15);
+                    
+                    // Dapatkan informasi lokasi menggunakan reverse geocoding
+                    reverseGeocode(lat, lng, function(name, address) {
+                        showInfoWindow('Lokasi Anda', address, lat, lng);
+                    });
+                    
+                    showToast('Lokasi Anda berhasil ditemukan', 'success');
+                },
+                error => {
+                    // Sembunyikan indikator loading
+                    document.getElementById('loadingOverlay').classList.remove('active');
+                    
+                    let errorMessage = 'Tidak dapat mendapatkan lokasi Anda';
+                    
+                    switch(error.code) {
+                        case error.PERMISSION_DENIED:
+                            errorMessage = 'Anda telah menolak permintaan lokasi';
+                            break;
+                        case error.POSITION_UNAVAILABLE:
+                            errorMessage = 'Informasi lokasi tidak tersedia';
+                            break;
+                        case error.TIMEOUT:
+                            errorMessage = 'Permintaan lokasi timeout';
+                            break;
+                    }
+                    
+                    showToast(errorMessage, 'error');
+                    console.error('Geolocation error:', error);
+                }
+            );
+        }
+        
+        function tryGetCurrentLocation() {
+            if (!navigator.geolocation) return;
+            
+            // Coba dapatkan lokasi dengan timeout singkat
+            navigator.geolocation.getCurrentPosition(
+                position => {
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+                    
+                    currentLocation = { lat, lng };
+                    
+                    // Tambahkan marker lokasi saat ini
+                    currentLocationMarker = L.marker([lat, lng], {
+                        icon: L.divIcon({
+                            className: 'current-location-marker',
+                            html: '<div style="background-color: #4285F4; width: 20px; height: 20px; border-radius: 50%; border: 3px solid white; box-shadow: 0 0 10px rgba(0,0,0,0.3);"></div>',
+                            iconSize: [20, 20],
+                            iconAnchor: [10, 10]
+                        })
+                    }).addTo(map);
+                    
+                    currentLocationMarker.bindPopup('Lokasi Anda Saat Ini');
+                    
+                    // Pindahkan peta ke lokasi pengguna dengan zoom yang lebih rendah
+                    map.setView([lat, lng], 12);
+                },
+                error => {
+                    // Jika gagal, biarkan peta di lokasi default
+                    console.log('Could not get location on load, using default');
+                },
+                {
+                    timeout: 5000, // 5 detik timeout
+                    enableHighAccuracy: false // Tidak perlu akurasi tinggi untuk load awal
+                }
+            );
+        }
+        
+        function reverseGeocode(lat, lng, callback) {
+            fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data && data.display_name) {
+                        const name = data.address?.village || data.address?.town || data.address?.city || 'Lokasi';
+                        const address = data.display_name;
+                        
+                        if (callback) {
+                            callback(name, address);
+                        }
+                    }
+                })
+                .catch(error => {
+                    console.error('Error during reverse geocoding:', error);
+                });
+        }
+        
+        function calculateRoute(from, to) {
+            // Show loading
+            document.getElementById('loadingOverlay').classList.add('active');
+            document.querySelector('.loading-text').textContent = 'Menghitung rute...';
+            
+            // Get coordinates for from and to
+            Promise.all([
+                geocode(from),
+                geocode(to)
+            ]).then(results => {
+                const fromCoords = results[0];
+                const toCoords = results[1];
+                
+                if (fromCoords && toCoords) {
+                    // Remove existing route
+                    if (routingControl) {
+                        map.removeControl(routingControl);
+                    }
+                    
+                    // Get selected transport mode
+                    const transportMode = document.querySelector('.directions-option.active').getAttribute('data-transport');
+                    
+                    // Create routing control
+                    routingControl = L.Routing.control({
+                        waypoints: [
+                            L.latLng(fromCoords.lat, fromCoords.lng),
+                            L.latLng(toCoords.lat, toCoords.lng)
+                        ],
+                        routeWhileDragging: true,
+                        addWaypoints: false,
+                        createMarker: function() { return null; }, // Don't create default markers
+                        lineOptions: {
+                            styles: [
+                                {color: '#4285F4', opacity: 1, weight: 5}
+                            ]
+                        },
+                        router: L.Routing.osrmv1({
+                            serviceUrl: 'https://router.project-osrm.org/route/v1',
+                            profile: transportMode === 'walk' ? 'foot' : 
+                                    transportMode === 'bike' ? 'bike' : 'driving'
+                        })
+                    }).addTo(map);
+                    
+                    // Hide loading
+                    document.getElementById('loadingOverlay').classList.remove('active');
+                    
+                    // Fit map to route
+                    setTimeout(() => {
+                        map.fitBounds(routingControl.getBounds());
+                    }, 500);
+                    
+                    showToast('Rute berhasil dihitung', 'success');
+                } else {
+                    // Hide loading
+                    document.getElementById('loadingOverlay').classList.remove('active');
+                    showToast('Tidak dapat menemukan lokasi untuk rute', 'error');
+                }
+            }).catch(error => {
+                // Hide loading
+                document.getElementById('loadingOverlay').classList.remove('active');
+                console.error('Error calculating route:', error);
+                showToast('Terjadi kesalahan saat menghitung rute', 'error');
+            });
+        }
+        
+        function geocode(query) {
+            if (query === 'Lokasi Saat Ini' && currentLocation) {
+                return Promise.resolve(currentLocation);
+            }
+            
+            return fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1&countrycodes=id`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data && data.length > 0) {
+                        return {
+                            lat: parseFloat(data[0].lat),
+                            lng: parseFloat(data[0].lon)
+                        };
+                    }
+                    return null;
+                });
+        }
+        
+        function changeMapType(type) {
+            // Remove current layer
+            map.removeLayer(mapTypeLayer);
+            
+            // Add new layer based on type
+            switch(type) {
+                case 'satellite':
+                    mapTypeLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                        attribution: 'Tiles &copy; Esri',
+                        maxZoom: 19
+                    }).addTo(map);
+                    break;
+                case 'terrain':
+                    mapTypeLayer = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+                        attribution: 'Map data: &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, <a href="http://viewfinderpanoramas.org">SRTM</a> | Map style: &copy; <a href="https://opentopomap.org">OpenTopoMap</a>',
+                        maxZoom: 17
+                    }).addTo(map);
+                    break;
+                default:
+                    mapTypeLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+                        maxZoom: 19
+                    }).addTo(map);
+            }
+        }
+        
+        function showInfoWindow(name, address, lat, lng) {
+            const infoWindow = document.getElementById('infoWindow');
+            const infoWindowTitle = document.getElementById('infoWindowTitle');
+            const infoWindowAddress = document.getElementById('infoWindowAddress');
+            
+            infoWindowTitle.textContent = name;
+            infoWindowAddress.textContent = address;
+            
+            infoWindow.classList.add('open');
+        }
+        
+        function toggleFullscreen() {
+            const mapContainer = document.getElementById('mapContainer');
+            
+            if (!document.fullscreenElement) {
+                mapContainer.requestFullscreen().catch(err => {
+                    showToast(`Error: ${err.message}`, 'error');
+                });
+                document.getElementById('fullscreenBtn').innerHTML = '<i class="fas fa-compress"></i>';
+            } else {
+                document.exitFullscreen();
+                document.getElementById('fullscreenBtn').innerHTML = '<i class="fas fa-expand"></i>';
+            }
+        }
+        
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = 'toast show';
+            
+            if (type === 'error') {
+                toast.classList.add('error');
+            } else if (type === 'success') {
+                toast.classList.add('success');
+            }
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
